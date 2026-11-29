@@ -1,0 +1,34 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "trpgline-hello",
+  "version": "0.1.1",
+  "description": "Test an authenticated TRPGLine MCP connection using the hello tool.",
+  "author": {
+    "name": "TRPGLine",
+    "url": "https://trpgline.com"
+  },
+  "homepage": "https://trpgline.com",
+  "repository": "https://github.com/trpgline/trpgline-chatgpt-plugin",
+  "keywords": [
+    "trpgline",
+    "mcp",
+    "connection-test"
+  ],
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/trpgline-hello/SKILL.md",
+      "interface": {
+        "displayName": "TRPGLine Hello",
+        "shortDescription": "Test your TRPGLine connection",
+        "longDescription": "Connect your TRPGLine account and run a greeting test. This proof of concept does not prepare or modify rooms.",
+        "developerName": "TRPGLine",
+        "category": "Productivity",
+        "websiteURL": "https://trpgline.com",
+        "defaultPrompt": [
+          "Use TRPGLine Hello to test my connection.",
+          "請使用 TRPGLine Hello 測試我的連線。"
+        ]
+      }
+    }
+  }
+}
