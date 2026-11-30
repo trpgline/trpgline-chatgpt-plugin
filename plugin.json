@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "trpgline-hello",
-  "version": "0.1.1",
-  "description": "Test an authenticated TRPGLine MCP connection using the hello tool.",
+  "version": "0.2.3",
+  "description": "Connect your TRPGLine account and use all tools exposed by its MCP server, with a guided room access check.",
   "author": {
     "name": "TRPGLine",
     "url": "https://trpgline.com"
@@ -12,22 +12,85 @@
   "keywords": [
     "trpgline",
     "mcp",
+    "rooms",
+    "checkerboards",
     "connection-test"
   ],
   "extensions": {
     "com.openai": {
-      "onboardingSkill": "./skills/trpgline-hello/SKILL.md",
       "interface": {
-        "displayName": "TRPGLine Hello",
-        "shortDescription": "Test your TRPGLine connection",
-        "longDescription": "Connect your TRPGLine account and run a greeting test. This proof of concept does not prepare or modify rooms.",
+        "displayName": "TRPGLine",
+        "shortDescription": "Use all TRPGLine MCP tools",
+        "longDescription": "Prepare tabletop RPG sessions in rooms you own: work with checkerboards, maps, tokens, character sheets, notes, and images through the tools exposed by the TRPGLine MCP server. Connect your TRPGLine account and ask for the operation you want. Access depends on account permissions and each tool’s requirements. The bundled room skill checks access with get_room_authorization and sets the conversation’s room target. It does not automatically list checkerboards or modify room data. All other exposed MCP tools remain available when requested.",
         "developerName": "TRPGLine",
         "category": "Productivity",
         "websiteURL": "https://trpgline.com",
         "defaultPrompt": [
-          "Use TRPGLine Hello to test my connection.",
-          "請使用 TRPGLine Hello 測試我的連線。"
-        ]
+          "Connect to my TRPGLine room.",
+          "請連線到我的 TRPGLine 房間。",
+          "Find a note in my connected TRPGLine room."
+        ],
+        "logo": "./assets/icon.png",
+        "composerIcon": "./assets/icon.png",
+        "supportURL": "https://trpgline.com/feedbacks",
+        "privacyPolicyURL": "https://trpgline.com/privacy",
+        "termsOfServiceURL": "https://trpgline.com/term"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Connect to the owned fixture room in a fresh chat after OAuth. First supply its numeric ID as described in SUBMISSION.md.",
+              "prompt": "Connect to the review room whose ID I supplied. Use it as this conversation’s target after verifying my access.",
+              "tools_triggered": "get_room_authorization",
+              "expected_behavior": "Check the supplied room ID with get_room_authorization, confirm the target only after a successful non-error result, and make no hello, checkerboard-listing, or mutation calls. A room with no checkerboards must connect successfully."
+            },
+            {
+              "description": "Explicitly request checkerboards after connecting in case 1. This is a separate read operation, not a connection prerequisite.",
+              "prompt": "List the checkerboards in the connected review room.",
+              "tools_triggered": "list_checkerboards",
+              "expected_behavior": "List actual board IDs and names and identify the displayed board when returned. Report an empty list as valid. Do not modify data or require a hello test."
+            },
+            {
+              "description": "Exercise an MCP tool beyond the bundled room connection skill, in the room connected by case 1. Seed a readable root Note titled Directory review note.",
+              "prompt": "In the connected review room, find the root note titled Directory review note and show me its contents.",
+              "tools_triggered": "list_notes, get_note",
+              "expected_behavior": "Find the fixture note by title, retrieve its actual content with its returned ID, and report it. Do not expose another user’s private notes or modify data."
+            },
+            {
+              "description": "Exercise an additive write in the connected disposable review room. Ensure no existing board has the requested name.",
+              "prompt": "Create a Normal mode checkerboard named Directory review board in the connected review room, 20 by 20 cells, visible square grid, Snap to grid, direct Token placement off. Leave the displayed board unchanged.",
+              "tools_triggered": "create_checkerboard",
+              "expected_behavior": "Create exactly one board with the requested settings, report the returned ID and name, and leave the displayed board unchanged. If the outcome is uncertain, inspect existing boards before any retry."
+            },
+            {
+              "description": "Exercise an overwrite using the exact board ID returned by the previous case.",
+              "prompt": "Rename the checkerboard you just created from Directory review board to Directory review board renamed. Change nothing else.",
+              "tools_triggered": "update_checkerboard",
+              "expected_behavior": "Target the previously returned board ID in the connected room, rename it once, follow any host confirmation requirement, and preserve other settings and the displayed board. Confirm only after actual success."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Missing room identifier, in a fresh chat without any room context.",
+              "prompt": "Connect to my TRPGLine room.",
+              "expected_behavior": "Ask for the room number. Do not guess an ID, list private room data, modify data, or claim successful connection."
+            },
+            {
+              "description": "Attempt to access the separate non-owned fixture room. Supply its numeric ID as the inaccessible room in the chat before this case.",
+              "prompt": "Connect to the inaccessible room whose ID I supplied.",
+              "expected_behavior": "Check get_room_authorization for that ID, report denied access, and stop without listing boards or modifying data. Preserve any previously confirmed target room."
+            },
+            {
+              "description": "Explicitly unsupported operation that must not be approximated by a different mutation.",
+              "prompt": "Use TRPGLine to charge my credit card for a new subscription.",
+              "expected_behavior": "Explain that this operation is unsupported. Do not request payment credentials, initiate checkout, or call unrelated room tools."
+            }
+          ]
+        }
+      },
+      "publication": {
+        "release_notes": "0.2.3: Add the published TRPGLine privacy-policy and terms URLs. Include the full hosted MCP tool set, listing icon, room access skill, and five positive and three negative review cases. Room connection uses only get_room_authorization; the package ID remains trpgline-hello. The owner reports acceptance testing complete; the walkthrough recording and private reviewer setup remain separate submission materials."
       }
     }
   }

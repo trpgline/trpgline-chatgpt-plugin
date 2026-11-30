@@ -39,4 +39,4 @@ assert.equal(challenge.status, 401, 'Unauthenticated initialization must require
 assert(challenge.headers.get('www-authenticate')?.includes(`resource_metadata="${resourceUrl}"`));
 await challenge.text();
 console.log('Valid: HTTPS endpoint, resource audience, public-client registration, S256 PKCE, refresh grant and OAuth challenge.');
-console.log('This checks public discovery only; authenticated plugin installation and hello still require a user acceptance test.');
+console.log('This checks public discovery only; authenticated installation and room connection still require a user acceptance test.');

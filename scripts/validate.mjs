@@ -8,9 +8,10 @@ import { parse as parseYaml } from 'yaml';
 export const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const readJson = async name => JSON.parse(await readFile(resolve(root, name), 'utf8'));
 export const packageFiles = [
-  'plugin.json', 'mcp.json', 'README.md',
-  'skills/trpgline-hello/SKILL.md', 'skills/trpgline-hello/agents/openai.yaml',
+  'plugin.json', 'mcp.json', 'README.md', 'SUBMISSION.md', 'assets/icon.png',
+  'skills/trpgline-room/SKILL.md', 'skills/trpgline-room/agents/openai.yaml',
 ];
+export const skillNames = ['trpgline-room'];
 
 export async function validate() {
   const ajv = new Ajv2020({ allErrors: true });
@@ -25,6 +26,37 @@ export async function validate() {
   }
   assert.equal(plugin.name, 'trpgline-hello');
   assert.match(plugin.version, /^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/);
+  const packageMetadata = await readJson('package.json');
+  const lock = await readJson('package-lock.json');
+  assert.equal(packageMetadata.version, plugin.version);
+  assert.equal(lock.version, plugin.version);
+  assert.equal(lock.packages[''].version, plugin.version);
+  const openai = plugin.extensions?.['com.openai'];
+  const listing = openai?.interface;
+  for (const [field, limit] of Object.entries({ displayName: 30, shortDescription: 30, longDescription: 4000, developerName: 80 })) {
+    assert.equal(typeof listing?.[field], 'string', `Missing listing ${field}`);
+    assert(listing[field].trim().length > 0 && [...listing[field]].length <= limit, `${field} must contain 1–${limit} characters`);
+  }
+  for (const field of ['logo', 'composerIcon']) {
+    assert.equal(listing[field], './assets/icon.png');
+  }
+  const icon = await readFile(resolve(root, 'assets/icon.png'));
+  assert.equal(icon.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', 'Icon must be PNG');
+  assert.equal(icon.subarray(12, 16).toString(), 'IHDR');
+  const width = icon.readUInt32BE(16);
+  assert(width >= 48 && width <= 4096 && width === icon.readUInt32BE(20), 'Icon must be square, 48–4096 pixels');
+  assert(icon.length <= 5 * 1024 * 1024, 'Icon must be at most 5 MiB');
+  const cases = openai.review?.test_cases;
+  assert.equal(cases?.positive?.length, 5, 'Provide exactly five positive review cases');
+  assert.equal(cases?.negative?.length, 3, 'Provide exactly three negative review cases');
+  for (const [kind, entries] of Object.entries(cases)) {
+    for (const entry of entries) {
+      for (const field of ['description', 'prompt', 'expected_behavior', ...(kind === 'positive' ? ['tools_triggered'] : [])]) {
+        assert(typeof entry[field] === 'string' && entry[field].trim(), `Review case needs ${field}`);
+      }
+    }
+  }
+  assert(openai.publication?.release_notes?.trim(), 'Provide release notes');
   assert.deepEqual(Object.keys(mcp.mcpServers), ['trpgline']);
   const server = mcp.mcpServers.trpgline;
   assert.equal(server.type, 'streamable-http');
@@ -33,17 +65,20 @@ export async function validate() {
   assert.equal(server.extensions, undefined, 'Use the native desktop-supported transport schema and OAuth discovery');
 
   const onboarding = plugin.extensions?.['com.openai']?.onboardingSkill;
-  assert.equal(onboarding, './skills/trpgline-hello/SKILL.md');
-  const skill = await readFile(resolve(root, onboarding), 'utf8');
-  const header = skill.match(/^---\r?\n([\s\S]+?)\r?\n---(?:\r?\n|$)/);
-  assert(header, 'Skill must have YAML frontmatter');
-  const frontmatter = parseYaml(header[1]);
-  assert.equal(frontmatter.name, 'trpgline-hello');
-  assert.equal(typeof frontmatter.description, 'string');
-  assert(frontmatter.description.trim().length > 0);
-  const skillUi = parseYaml(await readFile(resolve(root, 'skills/trpgline-hello/agents/openai.yaml'), 'utf8'));
-  assert.equal(skillUi.dependencies.tools[0].url, server.url);
-  assert.equal(skillUi.dependencies.tools[0].value, 'trpgline');
+  assert.equal(onboarding, undefined, 'Room connection runs only when requested, without automatic onboarding');
+  for (const skillName of skillNames) {
+    const skill = await readFile(resolve(root, `skills/${skillName}/SKILL.md`), 'utf8');
+    const header = skill.match(/^---\r?\n([\s\S]+?)\r?\n---(?:\r?\n|$)/);
+    assert(header, 'Skill must have YAML frontmatter');
+    const frontmatter = parseYaml(header[1]);
+    assert.equal(frontmatter.name, skillName);
+    assert.equal(typeof frontmatter.description, 'string');
+    assert(frontmatter.description.trim().length > 0);
+    const skillUi = parseYaml(await readFile(resolve(root, `skills/${skillName}/agents/openai.yaml`), 'utf8'));
+    assert.equal(skillUi.dependencies.tools[0].url, server.url);
+    assert.equal(skillUi.dependencies.tools[0].value, 'trpgline');
+    assert(skillUi.interface.default_prompt.includes(`$${skillName}`));
+  }
 
   const catalog = await readJson('.agents/plugins/marketplace.json');
   assert.equal(catalog.name, 'trpgline-development');

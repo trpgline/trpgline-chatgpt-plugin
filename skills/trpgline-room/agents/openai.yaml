@@ -1,0 +1,11 @@
+interface:
+  display_name: "TRPGLine Room"
+  short_description: "Check access and connect to a room"
+  default_prompt: "Use $trpgline-room to connect to my TRPGLine room."
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "trpgline"
+      description: "TRPGLine room authorization and operations"
+      transport: "streamable_http"
+      url: "https://room.trpgline.com/mcp"

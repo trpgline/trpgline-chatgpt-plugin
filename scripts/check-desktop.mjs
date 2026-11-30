@@ -6,7 +6,7 @@ import { dirname, isAbsolute, relative, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { promisify } from 'node:util';
 import { unzipSync } from 'fflate';
-import { root } from './validate.mjs';
+import { root, skillNames } from './validate.mjs';
 
 // Developer regression check; never touches the user's real plugin/config home,
 // starts an agent turn, or performs OAuth login.
@@ -84,7 +84,9 @@ try {
   console.log(JSON.stringify({ packageVersion: packageManifest.version, installed: plugin.summary.installed,
     skills: plugin.skills.map(skill => skill.name), mcpServers: plugin.mcpServers }, null, 2));
   assert(plugin.summary.installed, 'Native desktop must recognize the plugin installation');
-  assert(plugin.skills.length > 0, 'Native desktop must discover the packaged greeting skill');
+  assert.deepEqual(plugin.skills.map(skill => skill.name).sort(),
+    skillNames.map(name => `${packageManifest.name}:${name}`).sort(),
+    'Native desktop must discover only the room connection skill');
   assert(plugin.mcpServers.includes('trpgline'), 'Native desktop loaded the skill but dropped the bundled TRPGLine MCP server');
   console.log('Passed: the actual desktop plugin detail includes the bundled trpgline MCP server.');
 } finally {
