@@ -1,14 +1,36 @@
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { strToU8, zipSync } from 'fflate';
 import { createInstallUrl } from './install-link.mjs';
-import { packageFiles, root, validate } from './validate.mjs';
+import { root } from './validate.mjs';
+import { createPackage } from './package-targets.mjs';
 
-const plugin = await validate();
+const args = process.argv.slice(2);
+let target = 'desktop';
+let appReference = process.env.TRPGLINE_APP_ID;
+for (let i = 0; i < args.length; i++) {
+  const flag = args[i];
+  if (!['--target', '--app-id'].includes(flag) || !args[i + 1] || args[i + 1].startsWith('--')) {
+    throw new Error('Usage: npm run build -- [--target desktop|web-desktop] [--app-id <app ID or detail URL>]');
+  }
+  if (flag === '--target') target = args[++i];
+  else appReference = args[++i];
+}
+if (target === 'desktop' && appReference) {
+  throw new Error('An app ID is only used by --target web-desktop. Use npm run build:web -- --app-id <ID>.');
+}
+let prepared;
+try {
+  prepared = await createPackage(target, appReference);
+} catch (error) {
+  console.error(`Cannot build TRPGLine: ${error.message}`);
+  process.exit(1);
+}
+const { plugin, entries } = prepared;
 const zipOptions = { mtime: new Date(1980, 0, 1) };
 const files = {};
-for (const name of packageFiles) files[name] = [await readFile(resolve(root, name)), zipOptions];
+for (const [name, bytes] of Object.entries(entries)) files[name] = [bytes, zipOptions];
 await mkdir(resolve(root, 'dist'), { recursive: true });
 async function writeArchive(filename, entries) {
   const archive = zipSync(entries, { level: 9 });
@@ -18,8 +40,9 @@ async function writeArchive(filename, entries) {
   console.log(`Built dist/${filename} (${Object.keys(entries).length} allowlisted files).`);
   console.log(`SHA-256 ${checksum}`);
 }
-await writeArchive(`${plugin.name}-${plugin.version}.zip`, files);
+await writeArchive(`${plugin.name}-${target}-${plugin.version}.zip`, files);
 
+if (target === 'desktop') {
 const catalog = {
   name: `trpgline-hello-test-${plugin.version.replaceAll('.', '-')}`,
   interface: { displayName: 'TRPGLine Test' },
@@ -72,3 +95,5 @@ windowsFiles['.agents/plugins/marketplace.json'] = [strToU8(`${JSON.stringify(ca
 windowsFiles['INSTALL.html'] = [strToU8(installPage), zipOptions];
 windowsFiles['START-HERE.txt'] = [strToU8(`TRPGLine desktop test\n\n1. Right-click the ZIP and choose Extract All.\n2. Open INSTALL.html inside the extracted folder.\n3. Click Install TRPGLine and allow the browser to open ChatGPT.\n4. Select Install/Update if offered, or Try now if already available. Complete Connect/Authenticate when prompted.\n5. Start a new conversation with this plugin selected and send: Connect to my TRPGLine room. Enter your room number when asked.\n\nKeep the extracted folder in place until testing is complete.\nDo not open INSTALL.html from inside the ZIP.\nIf the install button opens only Settings or Plugins without showing TRPGLine, stop and send a screenshot to the developer.\nThis is an unpublished local test package, not a public plugin-directory listing.\n`), zipOptions];
 await writeArchive(`${plugin.name}-windows-test-${plugin.version}.zip`, windowsFiles);
+console.log('Desktop artifacts only. Build the web/desktop artifact with npm run build:web -- --app-id <registered app ID>.');
+}

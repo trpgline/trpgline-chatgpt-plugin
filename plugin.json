@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "trpgline-hello",
-  "version": "0.2.3",
+  "version": "0.3.0",
   "description": "Connect your TRPGLine account and use all tools exposed by its MCP server, with a guided room access check.",
   "author": {
     "name": "TRPGLine",
@@ -90,7 +90,7 @@
         }
       },
       "publication": {
-        "release_notes": "0.2.3: Add the published TRPGLine privacy-policy and terms URLs. Include the full hosted MCP tool set, listing icon, room access skill, and five positive and three negative review cases. Room connection uses only get_room_authorization; the package ID remains trpgline-hello. The owner reports acceptance testing complete; the walkthrough recording and private reviewer setup remain separate submission materials."
+        "release_notes": "0.3.0: Add separate registered-app packaging for ChatGPT web and desktop, retaining native desktop test packaging. Web/desktop builds require an existing app ID and omit bundled MCP declarations. Authenticated web and desktop acceptance remains required; build checks do not establish successful installation or authorization."
       }
     }
   }

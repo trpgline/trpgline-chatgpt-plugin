@@ -1,6 +1,6 @@
 {
   "name": "trpgline-chatgpt-plugin",
-  "version": "0.2.3",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "Build and validate the TRPGLine plugin for access to the full hosted MCP tool set.",
@@ -12,7 +12,9 @@
     "build": "node scripts/package.mjs",
     "check:endpoint": "node scripts/check-endpoint.mjs",
     "check:desktop": "node scripts/check-desktop.mjs",
-    "check:submission": "node scripts/check-submission.mjs"
+    "check:submission": "node scripts/check-submission.mjs",
+    "build:web": "node scripts/package.mjs --target web-desktop",
+    "test": "node --test tests/*.test.mjs"
   },
   "devDependencies": {
     "ajv": "8.20.0",

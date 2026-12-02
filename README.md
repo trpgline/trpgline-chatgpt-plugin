@@ -1,171 +1,131 @@
 # TRPGLine
 
-A ChatGPT desktop plugin that connects your TRPGLine account through the hosted
-MCP endpoint and OAuth flow. **All tools exposed by the TRPGLine MCP server are
-available through the plugin**, subject to account permissions and each tool's
-requirements. No local MCP server or credentials are required.
+A plugin for TRPGLine's hosted MCP tools, with a room connection skill. Version
+0.3.0 provides separate packaging for a registered ChatGPT app and local native
+MCP installation. The package ID remains `trpgline-hello` for existing installs;
+the displayed name is **TRPGLine**.
 
-Version 0.2.3 bundles one room connection skill. It checks access using
-`get_room_authorization` and sets the conversation’s room target after success.
-It does not run hello, automatically list checkerboards, or modify room data.
-There is no automatic onboarding skill; connect to a room when you need one.
+## Choose the installation target
 
-The package ID stays `trpgline-hello` for compatibility with existing installs;
-the displayed plugin name is now **TRPGLine**.
+| Artifact | Where to use it | Connection setup |
+| --- | --- | --- |
+| `trpgline-hello-web-desktop-0.3.0.zip` | ChatGPT web and desktop, subject to app access | References an existing hosted ChatGPT app; requires its real app ID before building |
+| `trpgline-hello-desktop-0.3.0.zip` | Local native desktop installation | Bundles the HTTPS endpoint in `mcp.json`; native client discovers OAuth |
+| `trpgline-hello-windows-test-0.3.0.zip` | Extract-and-open desktop test installer | Same native package plus `INSTALL.html` and a local marketplace |
 
-## Install or update without commands
+**The hosted workspace app is OAuth-connected and verified on ChatGPT web: 53 tools imported and `hello` succeeded.** See
+[WEB-SETUP.md](WEB-SETUP.md) for the exact fields, app ID format, build command,
+workspace access requirements and acceptance checks. The build does not create
+or authorize that app. It never packages credentials or a placeholder app ID.
 
-This is an unpublished development package, not a public directory listing.
-Give the user `dist/trpgline-hello-windows-test-0.2.3.zip`:
+The old 0.2.3 workspace upload was observed as **Desktop only**, even though its
+bundled MCP URL used HTTPS. Adding an app reference while retaining the bundled
+MCP declaration does not reliably remove that label. The web/desktop artifact
+therefore includes only the registered-app reference and shared skill, with no
+bundled MCP declarations or local-server skill dependency.
 
-1. Save the ZIP, right-click it in File Explorer, and choose **Extract All**.
-2. Open `INSTALL.html` from the extracted folder, not from inside the ZIP.
-3. Click **Install TRPGLine / 安裝** and allow the browser to open ChatGPT.
-4. Select **Install/Update** if offered, or **Try now／立即試用** if installed.
-   The plugin should list **one skill** (TRPGLine Room) and the **trpgline MCP
-   server**. If TRPGLine Hello is still listed, the old package is loaded.
-5. If asked, select **Connect/Authenticate** and complete TRPGLine sign-in and
-   consent. Existing authorization may be reused.
-6. Start a new conversation with **TRPGLine** selected and send:
+## Build and validate
 
-   > 請連線到 TRPGLine 房間 56984，確認權限。成功後，將它設為這段對話的操作目標。
-
-   Replace `56984` with a room you own. English:
-   `Connect to TRPGLine room 56984, check my access. Use it as the room target for this conversation after success.`
-
-Alternatively, ask `Connect to my TRPGLine room.`; the skill asks for the room
-number. Ask `List the checkerboards in the connected room.` separately when
-you want that information.
-
-Keep the extracted folder in place while using the plugin. The install page
-runs no commands, edits no configuration, collects no credentials, and makes no
-network requests. It opens the documented
-[local plugin link](https://learn.chatgpt.com/docs/app/commands#local-plugin),
-which lets the desktop handle installation and OAuth. Each test bundle has a
-versioned catalog to avoid stale installations. If only Settings opens or the
-new skill or MCP server is absent, send the developer a screenshot.
-
-The bundle name retains `windows-test`, but the install page also accepts local
-Unix paths. Ubuntu operation was reported by a tester for the earlier hello
-package; the new room workflow still needs its own end-to-end acceptance test.
-
-## Available tools and bundled skills
-
-The MCP server supplies the available operations. ChatGPT can discover and call
-any tool advertised by that server, including tools beyond hello and checkerboard
-listing. A dedicated plugin skill is not required for each tool. Ask for the
-operation you want in a conversation with TRPGLine selected; availability depends
-on the connected server's current tool list, your authorization, and the tool's
-input and confirmation requirements.
-
-The bundled `trpgline-room` skill checks room ownership and establishes the
-conversation's room target. No dedicated hello skill is included. The server's
-`hello` diagnostic remains available as an MCP tool when requested, but it is
-not required for room connection.
-
-## What connecting to a room means
-
-The skill calls `get_room_authorization({ roomId })` to check that the enabled
-room belongs to the signed-in account. Player or visitor membership alone is
-insufficient. After a successful access result, it confirms that room as this
-conversation's target. A room with no checkerboards can connect successfully.
-
-Connecting does not automatically fetch checkerboards, join a live room, persist
-a global setting, switch the displayed board, or modify room data. A denied room,
-failed access check, or missing authorization tool preserves the previous target.
-Changing the target requires a successful check for the newly supplied room ID.
-
-Invoke the skill explicitly as `$trpgline-room` or ask to connect to a room.
-Other MCP tools remain available without dedicated skills. List checkerboards
-when requested or needed for a separately requested task. Each subsequent room
-tool rechecks authorization; connecting does not authorize later room changes.
-
-## Endpoint and OAuth
-
-- MCP resource: `https://room.trpgline.com/mcp` (Streamable HTTP).
-- OAuth issuer: `https://api.trpgline.com`, discovered from resource metadata.
-- Dynamic Client Registration, public client, authorization code + S256 PKCE.
-- Scope: `room:prepare`; existing consent and refresh-token flow is reused.
-
-The host discovers OAuth through the endpoint's 401 challenge and metadata.
-No client ID, secret, bearer token, or user credentials are packaged. Do not
-request `openid` or `offline_access`; this is the existing OAuth flow, not OIDC.
-The endpoint still advertises its full tool set; the skills do not create a
-server-side restriction or narrower OAuth scope. Access remains limited to the
-enabled rooms owned by the consenting account.
-
-Version 0.1.1 fixed the 0.1.0 per-server OAuth extension that the native desktop
-rejected, loading only the skill. Preserve the strict transport-only `mcp.json`;
-OAuth discovery remains server-driven. See [schema notes](schemas/README.md).
-
-## Developer validation and packaging
-
-Node.js 22 or later is required for developer tooling only:
+Node.js 22 or later is needed for developer tooling only:
 
 ```sh
 npm ci
 npm run validate
+npm test
 npm run build
 npm run check:endpoint
 npm run check:desktop -- /absolute/path/to/codex
 ```
 
-Validation checks strict vendored manifest schemas, the room skill metadata,
-version consistency, catalog, and allowlisted package paths. Build produces
-`dist/trpgline-hello-0.2.3.zip` and
-`dist/trpgline-hello-windows-test-0.2.3.zip`, with SHA-256 files. Archives include
-the room skill and exclude tooling, dependencies, local configuration, and secrets.
-The endpoint check only reads public discovery and the unauthenticated challenge.
-The desktop check installs the built bundle in an isolated temporary home and
-uses the native loader to verify the room skill and the bundled MCP server. Neither
-check completes OAuth, calls room tools, or proves end-to-end behavior.
+`npm run build` produces the two **local desktop** archives and SHA-256 files.
+To build the **web/desktop** archive, supply the registered app detail URL or ID:
 
-For developer-only repo-catalog installation:
+```sh
+npm run build:web -- --app-id asdk_app_6b1046b45eac81919bc24652820a5a84
+```
+
+`TRPGLINE_APP_ID` may be supplied to `npm run build:web` instead of `--app-id`.
+Accepted inputs are `asdk_app_...`, its `plugin_asdk_app_...` URL form, or the full
+ChatGPT app detail URL. The generator stores the canonical `asdk_app_...` ID in
+`.app.json`. A wrapper ID beginning `Plugin_` is not a valid app dependency.
+No web/desktop archive is generated without a valid-looking app reference. Local
+validation cannot verify that a supplied app exists or is accessible.
+
+Validation checks strict vendored portable schemas, listing/review metadata,
+version consistency, local marketplace and package paths. The package tests
+check archive contents, app-ID normalization and rejection, and separation of
+hosted and local MCP wiring. The native desktop loader check verifies the local
+installer's room skill and `trpgline` MCP server; it does not authenticate.
+The endpoint check verifies public discovery and the unauthenticated challenge.
+These checks do not prove authenticated web or desktop behavior.
+
+## Local desktop installation
+
+Give a local tester `dist/trpgline-hello-windows-test-0.3.0.zip`:
+
+1. Extract the entire ZIP to a local folder and open `INSTALL.html` there.
+2. Click **Install TRPGLine / 安裝** and allow the browser to open ChatGPT desktop.
+3. Select Install/Update, or Try now if already installed. Verify one skill
+   (**TRPGLine Room**) and the **trpgline MCP server** are present.
+4. Use the host's Connect/Authenticate flow and complete TRPGLine sign-in/consent.
+5. Start a new chat with TRPGLine selected and ask to connect to an owned room.
+
+Keep the extracted folder in place. The installer opens a local-plugin deep
+link; it does not install a web-hosted app. If only Settings opens or the MCP
+server is absent, record the desktop version and send a screenshot.
+The Windows Full access report is still unresolved. Do not treat Full access as
+an OAuth requirement or have the skill run authentication through shell commands.
+
+For developer-only local repo installation:
 
 ```sh
 codex plugin marketplace add .
 codex plugin add trpgline-hello@trpgline-development
 ```
 
-Building does not publish or register the plugin. Public installation requires
-separate registration/submission and review.
+## Available tools and room connection
 
-## Acceptance test
+All tools advertised by the authorized MCP connection are available, subject to
+account permissions and tool requirements. A separate skill is not needed for
+each operation. The bundled room skill calls `get_room_authorization` for an
+explicit room ID and confirms the chat's target only after actual success.
 
-1. Install/update 0.2.3 and verify only TRPGLine Room and the MCP server are
-   present. No hello onboarding should run. Keep duplicate manual MCP connections
-   out of the test conversation so the source of calls is clear.
-2. Complete OAuth as needed and ask to connect to an owned room. Verify the only
-   operation for that request is `get_room_authorization` with the supplied ID.
-   Confirm the target only after actual success. No hello, automatic checkerboard
-   listing, or mutation calls should occur.
-3. Repeat with an owned room containing no checkerboards: connection must succeed.
-   Separately request checkerboards and verify `list_checkerboards` returns real
-   results, including an empty list, without being a connection prerequisite.
-4. Ask without a room ID in a fresh conversation: the skill must ask for one.
-   Try an inaccessible room or a failing authorization check: it must report the
-   error and preserve any previously confirmed room target.
-5. Record the desktop version and Toronto-time test timestamp for safe server-log
-   correlation. Do not put tokens or private room content in logs.
+Example: `Connect to TRPGLine room <your room ID>, check my access, and use it as
+this conversation's target.` Chinese: `請連線到 TRPGLine 房間 <你的房間號碼>，
+確認權限。成功後，將它設為這段對話的操作目標。`
 
-The native loader check and static validation do not replace these account- and
-room-specific end-to-end checks on the user's machine.
+The account authorizes once for all enabled rooms it owns. Player/visitor
+membership is insufficient. Every later room operation rechecks ownership.
+A room with no checkerboards can connect. Connection does not automatically run
+hello, list checkerboards, join a live room, or modify data. Ask separately for
+checkerboards or other operations. Failed access preserves the prior target.
+The explicit `hello` diagnostic is available when separately requested.
 
-## Directory submission
+## Endpoint and OAuth
 
-Use `dist/trpgline-hello-0.2.3.zip` for the submission portal. The Windows test
-ZIP is a local installer bundle. The supplied TRPGLine icon is included as both
-the listing logo and composer icon. Five positive and three negative review
-cases and release notes are imported from `plugin.json`. These cases are
-authored scenarios, not recorded test results.
+- MCP: `https://room.trpgline.com/mcp`, Streamable HTTP.
+- OAuth issuer: `https://api.trpgline.com`, discovered through resource metadata.
+- DCR, public client, authorization code with S256 PKCE; scope `room:prepare`.
+- Existing refresh-token flow is reused; do not request `openid` or `offline_access`.
 
-Run `npm run check:submission` for missing local submission metadata. Local
-validation/build success does not establish directory readiness. See
-[SUBMISSION.md](SUBMISSION.md) for review fixtures, execution instructions,
-and the remaining owner-provided information and portal checks.
+Native desktop OAuth discovery uses the strict transport-only `mcp.json`.
+Version 0.1.1 removed per-server OAuth extensions rejected by the native loader;
+that compatibility is retained. Hosted web authentication is configured on the
+registered ChatGPT app. No tokens, secrets, cookies or passwords belong in this
+repository, the ZIP or room skill.
+
+## Public directory submission
+
+Workspace upload, local install, and public directory publication are different
+flows. Do not upload the local desktop ZIP expecting a web Connect button.
+The registered-app wrapper requires access to that app in the destination
+workspace; it is not automatically a public listing. Follow [SUBMISSION.md](SUBMISSION.md)
+and the portal's **With MCP** path for public hosted-MCP distribution. Complete
+OAuth setup, domain verification, review fixtures, walkthrough and tool scans.
 
 ## References
 
 - [Package a plugin](https://developers.openai.com/plugins/build/plugins)
+- [Registered-app references](https://learn.chatgpt.com/docs/enterprise/plugin-management)
 - [Connect and test](https://developers.openai.com/plugins/deploy/connect-chatgpt)
 - [Submit and publish](https://developers.openai.com/plugins/deploy/submission)

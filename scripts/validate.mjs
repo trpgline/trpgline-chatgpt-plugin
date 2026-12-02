@@ -8,7 +8,7 @@ import { parse as parseYaml } from 'yaml';
 export const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const readJson = async name => JSON.parse(await readFile(resolve(root, name), 'utf8'));
 export const packageFiles = [
-  'plugin.json', 'mcp.json', 'README.md', 'SUBMISSION.md', 'assets/icon.png',
+  'plugin.json', 'mcp.json', 'README.md', 'WEB-SETUP.md', 'SUBMISSION.md', 'assets/icon.png',
   'skills/trpgline-room/SKILL.md', 'skills/trpgline-room/agents/openai.yaml',
 ];
 export const skillNames = ['trpgline-room'];

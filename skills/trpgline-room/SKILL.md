@@ -3,9 +3,14 @@ name: trpgline-room
 description: Connect to a TRPGLine room by checking the signed-in owner's access and setting the conversation's room target. Use when the user asks to connect to a room or change the target room.
 ---
 
-Use the plugin's bundled `trpgline` MCP server at `https://room.trpgline.com/mcp`.
-Discover its registered `get_room_authorization` tool; runtime names may be
-namespaced. Use the host's Connect or Authenticate flow if OAuth is needed.
+Use the plugin's TRPGLine connection. The web/desktop package references a
+registered ChatGPT app; the local desktop package bundles the `trpgline` MCP
+server at `https://room.trpgline.com/mcp`. Discover `get_room_authorization`
+from the available TRPGLine tools; runtime names may be namespaced differently
+on each surface. Use the host's Connect or Authenticate flow if OAuth is needed.
+If the app or tool is unavailable, report the missing connection and ask the
+user to connect the included TRPGLine app. Do not install or configure an MCP
+server, request Full access, or run commands as a substitute for the host flow.
 Never request tokens, cookies, passwords, or secrets from the user.
 
 Use the room ID explicitly supplied by the user, or their previously confirmed

@@ -1,6 +1,8 @@
 # Directory submission preparation
 
-Status: package prepared for a draft upload; not yet ready for review. The review
+Status: 0.3.0 packaging prepared; the hosted workspace app is registered and its
+ChatGPT web catalog and authenticated greeting are verified (see `WEB-SETUP.md`).
+Wrapper installation on both clients and full acceptance remain pending. Not ready for review. The review
 cases in `plugin.json` are authored scenarios. The owner reported testing complete;
 this repository does not contain an independently verified run record or recording. No production room data has been modified by package
 validation or rebuilding.
@@ -62,8 +64,12 @@ against the actual behavior of every exposed tool, including tools beyond the
 eight review scenarios. Resolve findings before submitting.
 
 Complete publisher identity verification and submission permissions in the
-OpenAI dashboard. Upload the standard `dist/trpgline-hello-0.2.3.zip` as a remote
-MCP plugin. The Windows test ZIP is only a local installer bundle. Complete the
+OpenAI dashboard. Use the public portal's **With MCP** path and complete hosted
+MCP setup for `https://room.trpgline.com/mcp`. The local desktop archives are not
+web workspace packages. The generated `web-desktop` archive references an
+existing ChatGPT app for a workspace; do not assume that a private workspace app
+ID is valid for public distribution. See `WEB-SETUP.md` and verify the public
+portal's saved app/connection configuration before treating a ZIP as ready. Complete the
 domain challenge shown by the portal, OAuth connection, metadata/skills checks,
 and the full MCP tool scan. Choose country availability and confirm the policy
 attestations. Keep the sample account/data available for later reviews.
@@ -73,6 +79,7 @@ metadata changes. `npm run check:submission` intentionally exits nonzero until
 the walkthrough recording URL is present. All four listing URLs are configured. Passing these commands
 does not prove portal approval or authenticated end-to-end behavior.
 
-Requirements checked against the official [submission guide](https://developers.openai.com/plugins/deploy/submission)
+The registered-app packaging flow was checked on December 2, 2026. Public review
+and publication still require the live portal checks. Requirements also reference the official [submission guide](https://developers.openai.com/plugins/deploy/submission)
 and [plugin guidelines](https://developers.openai.com/plugins/plugin-guidelines)
 on November 29, 2026.
